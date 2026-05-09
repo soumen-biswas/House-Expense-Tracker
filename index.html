@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>House Rent Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#8b7cf8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rent Tracker">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js');}</script>
+<style>
+:root{--bg:#07080f;--surface:#0f1018;--card:#13141f;--card2:#191a28;--border:#252638;--accent:#f5c842;--purple:#8b7cf8;--green:#34d9a5;--red:#f0566a;--text:#eeeef8;--muted:#6868a0;--sub:#9090c0;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(139,124,248,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(139,124,248,.03) 1px,transparent 1px);background-size:44px 44px;pointer-events:none;z-index:0;}
+.blob{position:fixed;border-radius:50%;filter:blur(130px);pointer-events:none;z-index:0;}
+.b1{width:500px;height:500px;background:rgba(139,124,248,.1);top:-150px;right:-100px;}
+.b2{width:400px;height:400px;background:rgba(52,217,165,.07);bottom:-100px;left:-100px;}
+#loginScreen{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-box{background:var(--card2);border:1px solid var(--border);border-radius:24px;padding:36px 28px;width:100%;max-width:360px;text-align:center;}
+.login-logo{font-size:40px;margin-bottom:12px;}
+.login-box h2{font-size:22px;font-weight:800;margin-bottom:4px;}
+.login-box p{color:var(--muted);font-size:12px;margin-bottom:28px;}
+.role-tabs{display:flex;gap:8px;margin-bottom:20px;}
+.rtab{flex:1;padding:9px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.rtab.on{border-color:var(--purple);color:var(--purple);background:rgba(139,124,248,.12);}
+.linp{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:15px;padding:12px 16px;border-radius:12px;outline:none;text-align:center;letter-spacing:4px;margin-bottom:12px;transition:border .2s;}
+.linp:focus{border-color:var(--purple);}
+.lbtn{width:100%;background:linear-gradient(135deg,var(--purple),#6a5cd4);color:#fff;border:none;font-family:'Syne',sans-serif;font-weight:800;font-size:15px;padding:13px;border-radius:12px;cursor:pointer;transition:opacity .2s;}
+.lbtn:hover{opacity:.9;}
+.lerr{color:var(--red);font-size:12px;margin-top:8px;min-height:18px;}
+.role-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;}
+.role-badge.admin{background:rgba(245,200,66,.15);color:var(--accent);}
+.role-badge.viewer{background:rgba(139,124,248,.15);color:var(--purple);}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Syne',sans-serif;font-size:10px;padding:4px 10px;border-radius:8px;cursor:pointer;transition:all .2s;}
+.logout-btn:hover{border-color:var(--red);color:var(--red);}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:24px 14px 80px;}
+#loadingOverlay{position:fixed;inset:0;background:var(--bg);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.load-txt{color:var(--muted);font-size:13px;}
+.save-badge{position:fixed;bottom:18px;right:18px;background:var(--green);color:#000;font-size:11px;font-weight:700;padding:6px 14px;border-radius:20px;z-index:50;opacity:0;transition:opacity .4s;pointer-events:none;}
+.save-badge.show{opacity:1;}
+header{text-align:center;margin-bottom:34px;}
+.pill{display:inline-block;background:linear-gradient(135deg,rgba(139,124,248,.2),rgba(52,217,165,.12));border:1px solid rgba(139,124,248,.35);color:var(--purple);font-size:10px;letter-spacing:3px;text-transform:uppercase;padding:5px 14px;border-radius:20px;margin-bottom:12px;}
+header h1{font-size:clamp(26px,5vw,46px);font-weight:800;background:linear-gradient(135deg,#eeeef8 30%,var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.1;margin-bottom:6px;}
+header p{color:var(--muted);font-size:13px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px 18px;margin-bottom:20px;flex-wrap:wrap;}
+.topbar label{color:var(--muted);font-size:10px;letter-spacing:1.5px;text-transform:uppercase;display:block;margin-bottom:4px;}
+.topbar select{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:15px;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;outline:none;}
+.grand strong{font-size:22px;font-weight:800;color:var(--accent);display:block;}
+.db-status{font-size:10px;margin-top:4px;}
+.db-status.ok{color:var(--green);}
+.db-status.err{color:var(--red);}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:20px;}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:15px;text-align:center;}
+.stat .lbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.stat .val{font-size:clamp(15px,4vw,20px);font-weight:800;}
+.stat.c1 .val{color:var(--accent);}
+.stat.c2 .val{color:var(--green);}
+.stat.c3 .val{color:var(--red);}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:17px;margin-bottom:18px;}
+.ptitle{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:13px;}
+.mem-grid{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px;}
+.mem-chip{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:6px 10px;}
+.av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;}
+.nm{font-size:12px;font-weight:600;}
+.rm-btn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px;}
+.rm-btn:hover{color:var(--red);}
+.row-add{display:flex;gap:7px;align-items:center;flex-wrap:wrap;}
+.inp{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:12px;padding:7px 11px;border-radius:8px;outline:none;transition:border .2s;}
+.inp:focus{border-color:var(--purple);}
+.inp::placeholder{color:var(--muted);}
+.btn{background:linear-gradient(135deg,var(--purple),#6a5cd4);color:#fff;border:none;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;padding:7px 15px;border-radius:8px;cursor:pointer;white-space:nowrap;}
+.btn.outline{background:transparent;border:1px solid var(--border);color:var(--sub);}
+.exp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:11px;}
+.exp-chip{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:9px 11px;display:flex;align-items:center;gap:6px;}
+.exp-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.exp-chip input[type=text]{background:transparent;border:none;color:var(--text);font-family:'Syne',sans-serif;font-size:12px;font-weight:600;flex:1;outline:none;min-width:0;}
+.exp-chip input[type=number]{background:var(--bg);border:1px solid var(--border);color:var(--accent);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;width:70px;padding:3px 6px;border-radius:6px;outline:none;text-align:right;}
+.collect-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:17px;margin-bottom:18px;}
+.collect-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:9px;}
+.cc{background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:12px 13px;}
+.cc .cn{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-bottom:9px;}
+.cc .cr{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.cc .cr:last-child{border-bottom:none;}
+.cc .ck{color:var(--muted);}
+.cc .cv.yellow{color:var(--accent);font-weight:700;}
+.cc .cv.green{color:var(--green);font-weight:700;}
+.cc .cv.red{color:var(--red);font-weight:700;}
+.sec-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;}
+.sec-head h2{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);}
+.frow{display:flex;gap:5px;}
+.fbtn{background:var(--surface);border:1px solid var(--border);color:var(--muted);font-family:'Syne',sans-serif;font-size:10px;padding:4px 9px;border-radius:6px;cursor:pointer;}
+.fbtn.on{border-color:var(--purple);color:var(--purple);background:rgba(139,124,248,.1);}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:13px;}
+.mcard{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;transition:border-color .2s,transform .2s;}
+.mcard:hover{border-color:rgba(139,124,248,.35);transform:translateY(-2px);}
+.mcard.s-paid{border-left:3px solid var(--green);}
+.mcard.s-partial{border-left:3px solid var(--accent);}
+.mcard.s-unpaid{border-left:3px solid var(--red);}
+.mhead{padding:12px 15px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;border-bottom:1px solid transparent;}
+.mcard.open .mhead{border-bottom-color:var(--border);}
+.mname{font-size:15px;font-weight:800;}
+.mhr{display:flex;align-items:center;gap:7px;}
+.mtot{font-size:13px;font-weight:700;color:var(--accent);}
+.badge{font-size:9px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:20px;}
+.bp{background:rgba(52,217,165,.13);color:var(--green);}
+.bpa{background:rgba(245,200,66,.13);color:var(--accent);}
+.bu{background:rgba(240,86,106,.1);color:var(--red);}
+.chev{color:var(--muted);font-size:11px;transition:transform .3s;}
+.mcard.open .chev{transform:rotate(180deg);}
+.mbody{display:none;padding:13px 15px;}
+.mcard.open .mbody{display:block;}
+.pbar{height:3px;background:var(--border);border-radius:3px;margin:8px 0 3px;overflow:hidden;}
+.pfill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--purple),var(--green));transition:width .5s ease;}
+.pct-lbl{font-size:10px;color:var(--muted);text-align:right;margin-bottom:11px;}
+.mtable{width:100%;border-collapse:collapse;font-size:12px;}
+.mtable th{text-align:left;color:var(--muted);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;padding:5px 6px;border-bottom:1px solid var(--border);}
+.mtable th.r{text-align:right;}
+.mtable td{padding:7px 6px;border-bottom:1px solid rgba(255,255,255,.025);vertical-align:middle;}
+.mtable tr:last-child td{border-bottom:none;}
+.av-sm{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;margin-right:5px;vertical-align:middle;}
+.pay-cell{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap;}
+.ptag{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:20px;font-size:10px;font-weight:700;border:1px solid transparent;}
+.ptag.yes{background:rgba(52,217,165,.12);color:var(--green);border-color:rgba(52,217,165,.28);}
+.ptag.no{background:rgba(240,86,106,.1);color:var(--red);border-color:rgba(240,86,106,.22);}
+.ptag.clickable{cursor:pointer;}
+.ptag.clickable:hover{transform:scale(1.05);}
+.amt-inp-wrap{display:flex;align-items:center;gap:3px;}
+.amt-inp-wrap span{color:var(--muted);font-size:10px;}
+.ainp{background:var(--bg);border:1px solid var(--border);color:var(--green);font-family:'Syne',sans-serif;font-size:11px;font-weight:700;width:68px;padding:3px 6px;border-radius:6px;outline:none;text-align:right;}
+.edit-tag{font-size:9px;color:var(--purple);background:rgba(139,124,248,.1);padding:2px 7px;border-radius:5px;cursor:pointer;border:1px solid rgba(139,124,248,.2);white-space:nowrap;}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center;padding:16px;}
+.modal-bg.show{display:flex;}
+.modal{background:var(--card2);border:1px solid var(--border);border-radius:18px;padding:22px;width:100%;max-width:400px;max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:14px;font-weight:800;margin-bottom:16px;line-height:1.4;}
+.mfield{margin-bottom:10px;}
+.mfield label{display:block;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.mfrow{display:flex;gap:8px;align-items:center;margin-bottom:6px;}
+.mfrow .elbl{font-size:11px;color:var(--sub);width:95px;flex-shrink:0;display:flex;align-items:center;gap:5px;}
+.mfrow .minp{background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'Syne',sans-serif;font-size:12px;font-weight:700;width:90px;padding:5px 9px;border-radius:7px;outline:none;text-align:right;}
+.mfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+@keyframes fd{from{opacity:0;transform:translateY(-18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fu{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr;}.stat:last-child{grid-column:span 2;}.mgrid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="login-box">
+    <div class="login-logo">🏠</div>
+    <h2>House Rent Tracker</h2>
+    <p>Select your role to continue</p>
+    <div class="role-tabs">
+      <button class="rtab on" id="tabViewer" onclick="setRole('viewer')">👁 Viewer</button>
+      <button class="rtab" id="tabAdmin" onclick="setRole('admin')">🔐 Admin</button>
+    </div>
+    <div id="passWrap" style="display:none">
+      <input type="password" class="linp" id="passInp" placeholder="••••••" maxlength="20" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="lbtn" onclick="doLogin()">Enter →</button>
+    <div class="lerr" id="lerr"></div>
+  </div>
+</div>
+
+<div id="loadingOverlay" style="display:none"><div class="spinner"></div><div class="load-txt">Loading data...</div></div>
+<div class="blob b1"></div><div class="blob b2"></div>
+<div class="save-badge" id="saveBadge">✓ Saved</div>
+
+<div class="wrap" id="mainApp" style="display:none">
+<header>
+  <div class="pill">House Rent Tracker</div>
+  <h1>House Expense Tracker</h1>
+  <p>Monthly breakdown for all members — 12 months</p>
+</header>
+
+<div class="topbar">
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div><label>Year</label><select id="yrSel"></select></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="role-badge" id="roleBadge"></span>
+      <button class="logout-btn" onclick="logout()">← Logout</button>
+    </div>
+  </div>
+  <div class="grand" style="text-align:right">
+    <label>Annual Total</label>
+    <strong id="grandTot">৳0</strong>
+    <div class="db-status ok" id="dbStatus">🔄 Connecting...</div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat c1"><div class="lbl">Total Due</div><div class="val" id="sTot">৳0</div></div>
+  <div class="stat c2"><div class="lbl">Total Paid</div><div class="val" id="sPaid">৳0</div></div>
+  <div class="stat c3"><div class="lbl">Remaining</div><div class="val" id="sDue">৳0</div></div>
+</div>
+
+<div id="adminPanels">
+  <div class="panel">
+    <div class="ptitle">Members</div>
+    <div class="mem-grid" id="memGrid"></div>
+    <div class="row-add">
+      <input type="text" id="newMemInp" class="inp" placeholder="New member name..." maxlength="20" style="max-width:200px;">
+      <button class="btn" onclick="addMem()">+ Add</button>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">Expense List</div>
+    <div class="exp-grid" id="expGrid"></div>
+    <div class="row-add">
+      <input type="text" id="newExpN" class="inp" placeholder="Expense name..." style="max-width:140px;" maxlength="20">
+      <input type="number" id="newExpA" class="inp" placeholder="Amount" style="width:85px;" min="0">
+      <button class="btn" onclick="addExp()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- Viewer-only expense list -->
+<div id="viewerExpPanel" class="panel" style="display:none">
+  <div class="ptitle">Expense List</div>
+  <div class="exp-grid" id="viewerExpGrid"></div>
+</div>
+
+<div class="collect-panel">
+  <div class="ptitle">Annual Summary per Member</div>
+  <div class="collect-grid" id="collectGrid"></div>
+</div>
+
+<div>
+  <div class="sec-head">
+    <h2>Monthly Records</h2>
+    <div class="frow">
+      <button class="fbtn on" onclick="setF('all',this)">All</button>
+      <button class="fbtn" onclick="setF('unpaid',this)">Unpaid</button>
+      <button class="fbtn" onclick="setF('paid',this)">Paid</button>
+    </div>
+  </div>
+  <div class="mgrid" id="mgrid"></div>
+</div>
+</div>
+
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <h3 id="modalTitle"></h3>
+    <div id="modalBody"></div>
+    <div class="mfoot">
+      <button class="btn outline" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveModal()">✓ Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ADMIN_PASS='768636';
+const SB_URL='https://kyelbczifcwatpjyphnn.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt5ZWxiY3ppZmN3YXRwanlwaG5uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgyNDMzNzYsImV4cCI6MjA5MzgxOTM3Nn0.hZdLBkvlDyq4HZynR97dp-IbPKYvhPfkPdwnKmSa-zg';
+const TABLE='basa_vara';const ROW_ID='main';
+
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const COLS=['#8b7cf8','#34d9a5','#f5c842','#f0566a','#4ab8f5','#f07850','#c06af7','#40e0c0','#f0a040','#60d060'];
+const DEF={year:new Date().getFullYear(),members:['soumen','rony','toukir','chimoy','niloy'],expenses:[{name:'gas',amount:400},{name:'wifi',amount:168},{name:'basa vara',amount:2334},{name:'current bil',amount:440},{name:'moyla',amount:20},{name:'khala',amount:700}],memberOverrides:{'soumen':{'basa vara':4667}},payments:{},filter:'all',openCards:[]};
+
+let S=null,openSet=new Set(),saveTimer=null,currentRole=null;
+
+const col=i=>COLS[i%COLS.length];
+const ini=n=>n.charAt(0).toUpperCase();
+const pk=(y,m)=>`${y}-${m}`;
+const bn=n=>'৳'+Math.round(n).toLocaleString('en-IN');
+const isAdmin=()=>currentRole==='admin';
+
+let selectedRole='viewer';
+function setRole(r){
+  selectedRole=r;
+  document.getElementById('tabViewer').classList.toggle('on',r==='viewer');
+  document.getElementById('tabAdmin').classList.toggle('on',r==='admin');
+  document.getElementById('passWrap').style.display=r==='admin'?'block':'none';
+  document.getElementById('lerr').textContent='';
+}
+async function doLogin(){
+  if(selectedRole==='admin'){
+    const pw=document.getElementById('passInp').value;
+    if(pw!==ADMIN_PASS){document.getElementById('lerr').textContent='❌ Wrong password!';return;}
+  }
+  currentRole=selectedRole;
+  sessionStorage.setItem('bv_role',currentRole);
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('loadingOverlay').style.display='flex';
+  await loadData();
+  document.getElementById('loadingOverlay').style.display='none';
+  document.getElementById('mainApp').style.display='block';
+  document.getElementById('adminPanels').style.display=isAdmin()?'block':'none';
+  document.getElementById('viewerExpPanel').style.display=isAdmin()?'none':'block';
+  const rb=document.getElementById('roleBadge');
+  rb.textContent=isAdmin()?'👑 Admin':'👁 Viewer';
+  rb.className='role-badge '+(isAdmin()?'admin':'viewer');
+  render();
+}
+function logout(){
+  sessionStorage.removeItem('bv_role');
+  currentRole=null;S=null;
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('passInp').value='';
+  document.getElementById('lerr').textContent='';
+  setRole('viewer');
+}
+
+async function loadData(){
+  try{
+    const res=await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${ROW_ID}&select=data`,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+    const rows=await res.json();
+    if(rows&&rows.length>0&&rows[0].data&&Object.keys(rows[0].data).length>0){
+      S=rows[0].data;
+      if(!S.memberOverrides)S.memberOverrides={};
+      if(!S.filter)S.filter='all';
+      if(!S.openCards)S.openCards=[];
+    } else {
+      S={...DEF,payments:{},openCards:[]};
+      await insertRow();
+    }
+    setStatus('☁️ Synced across all devices','ok');
+  }catch(e){
+    try{const r=localStorage.getItem('bv_fallback');S=r?JSON.parse(r):{...DEF,payments:{},openCards:[]};}
+    catch(e2){S={...DEF,payments:{},openCards:[]};}
+    setStatus('⚠ Offline mode','err');
+  }
+  openSet=new Set((S.openCards||[]).map(Number));
+}
+async function insertRow(){
+  try{await fetch(`${SB_URL}/rest/v1/${TABLE}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Prefer':'return=minimal'},body:JSON.stringify({id:ROW_ID,data:S})});}catch(e){}
+}
+async function saveData(){
+  if(!S||!isAdmin())return;
+  S.openCards=[...openSet];
+  try{
+    const res=await fetch(`${SB_URL}/rest/v1/${TABLE}?id=eq.${ROW_ID}`,{method:'PATCH',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY},body:JSON.stringify({data:S})});
+    if(res.ok){showSaveBadge();setStatus('☁️ Synced across all devices','ok');localStorage.setItem('bv_fallback',JSON.stringify(S));}
+    else setStatus('⚠ Save failed','err');
+  }catch(e){localStorage.setItem('bv_fallback',JSON.stringify(S));setStatus('⚠ Offline — saved locally','err');}
+}
+function setStatus(t,c){const el=document.getElementById('dbStatus');el.textContent=t;el.className='db-status '+c;}
+function debounceSave(){if(!isAdmin())return;clearTimeout(saveTimer);saveTimer=setTimeout(saveData,800);}
+function showSaveBadge(){const b=document.getElementById('saveBadge');b.classList.add('show');setTimeout(()=>b.classList.remove('show'),2000);}
+
+function expAmtFor(mem,ei){const exp=S.expenses[ei];if(!exp)return 0;const ov=S.memberOverrides?.[mem];if(ov&&ov[exp.name]!==undefined)return ov[exp.name];return exp.amount;}
+function totalFor(mem,y,m){const p=getPay(y,m,mem);return S.expenses.reduce((s,_,ei)=>{const c=p.customAmts?.[ei];return s+(c!==undefined&&c!==null?c:expAmtFor(mem,ei));},0);}
+function ensurePay(y,m,mem){const k=pk(y,m);if(!S.payments[k])S.payments[k]={};if(!S.payments[k][mem])S.payments[k][mem]={paid:false,amtPaid:0,customAmts:{}};}
+function getPay(y,m,mem){ensurePay(y,m,mem);return S.payments[pk(y,m)][mem];}
+function monthStatus(y,m){if(!S.members.length)return 'paid';const paid=S.members.filter(mem=>getPay(y,m,mem).paid).length;return paid===S.members.length?'paid':paid===0?'unpaid':'partial';}
+function monthTotal(y,m){return S.members.reduce((s,mem)=>s+totalFor(mem,y,m),0);}
+function yearTotal(y){let t=0;for(let m=0;m<12;m++)t+=monthTotal(y,m);return t;}
+function totalPaidYear(y){let t=0;S.members.forEach(mem=>{for(let m=0;m<12;m++){const p=getPay(y,m,mem);if(p.paid)t+=(p.amtPaid||totalFor(mem,y,m));}});return t;}
+function memberYearStats(mem,y){let due=0,paid=0,rem=0;for(let m=0;m<12;m++){const tot=totalFor(mem,y,m);const p=getPay(y,m,mem);due+=tot;if(p.paid)paid+=(p.amtPaid||tot);else rem+=tot;}return{due,paid,rem};}
+
+function render(){renderYr();renderMems();renderExps();renderViewerExps();renderCollect();renderMonths();renderStats();}
+
+function renderViewerExps(){
+  const g=document.getElementById('viewerExpGrid');if(!g)return;g.innerHTML='';
+  S.expenses.forEach((exp,i)=>{
+    const d=document.createElement('div');d.className='exp-chip';
+    d.innerHTML=`<span class="exp-dot" style="background:${col(i)}"></span><span style="font-size:12px;font-weight:600;flex:1">${exp.name}</span><span style="font-size:12px;font-weight:700;color:var(--accent)">${bn(exp.amount)}</span>`;
+    g.appendChild(d);
+  });
+}
+
+function renderYr(){
+  const sel=document.getElementById('yrSel');const cur=new Date().getFullYear();sel.innerHTML='';
+  for(let y=cur-1;y<=cur+3;y++){const o=document.createElement('option');o.value=y;o.textContent=y;if(y===S.year)o.selected=true;sel.appendChild(o);}
+  sel.onchange=()=>{S.year=parseInt(sel.value);render();debounceSave();};
+  sel.disabled=!isAdmin();
+}
+function renderMems(){
+  const g=document.getElementById('memGrid');if(!g)return;g.innerHTML='';
+  S.members.forEach((m,i)=>{
+    const d=document.createElement('div');d.className='mem-chip';
+    d.innerHTML=`<div class="av" style="background:${col(i)}22;color:${col(i)}">${ini(m)}</div><span class="nm">${m}</span>${isAdmin()?`<button class="rm-btn" onclick="removeMem(${i})">×</button>`:''}`;
+    g.appendChild(d);
+  });
+}
+function renderExps(){
+  const g=document.getElementById('expGrid');if(!g)return;g.innerHTML='';
+  S.expenses.forEach((exp,i)=>{
+    const d=document.createElement('div');d.className='exp-chip';
+    if(isAdmin()){
+      d.innerHTML=`<span class="exp-dot" style="background:${col(i)}"></span>
+        <input type="text" value="${exp.name}" onchange="S.expenses[${i}].name=this.value;render();debounceSave()">
+        <input type="number" value="${exp.amount}" min="0" onchange="S.expenses[${i}].amount=parseFloat(this.value)||0;render();debounceSave()">
+        <button class="rm-btn" onclick="removeExp(${i})">×</button>`;
+    } else {
+      d.innerHTML=`<span class="exp-dot" style="background:${col(i)}"></span><span style="font-size:12px;font-weight:600;flex:1">${exp.name}</span><span style="font-size:12px;font-weight:700;color:var(--accent)">${bn(exp.amount)}</span>`;
+    }
+    g.appendChild(d);
+  });
+}
+function renderCollect(){
+  const g=document.getElementById('collectGrid');g.innerHTML='';
+  S.members.forEach((mem,i)=>{
+    const {due,paid,rem}=memberYearStats(mem,S.year);
+    const d=document.createElement('div');d.className='cc';
+    d.innerHTML=`<div class="cn"><div class="av" style="background:${col(i)}22;color:${col(i)}">${ini(mem)}</div>${mem}</div>
+      <div class="cr"><span class="ck">Yearly Due</span><span class="cv yellow">${bn(due)}</span></div>
+      <div class="cr"><span class="ck">Paid</span><span class="cv green">${bn(paid)}</span></div>
+      <div class="cr"><span class="ck">Remaining</span><span class="cv ${rem>0?'red':'green'}">${bn(rem)}</span></div>`;
+    g.appendChild(d);
+  });
+}
+function renderMonths(){
+  const g=document.getElementById('mgrid');g.innerHTML='';
+  for(let m=0;m<12;m++){
+    const y=S.year;S.members.forEach(mem=>ensurePay(y,m,mem));
+    const status=monthStatus(y,m);
+    if(S.filter!=='all'&&S.filter!==status&&!(S.filter==='unpaid'&&status==='partial'))continue;
+    const mT=monthTotal(y,m);
+    const paidAmt=S.members.reduce((s,mem)=>{const p=getPay(y,m,mem);return s+(p.paid?(p.amtPaid||totalFor(mem,y,m)):0);},0);
+    const pct=mT>0?Math.round(paidAmt/mT*100):0;
+    const sc=status==='paid'?'s-paid':status==='partial'?'s-partial':'s-unpaid';
+    const bc=status==='paid'?'bp':status==='partial'?'bpa':'bu';
+    const bt=status==='paid'?'✓ Paid':status==='partial'?'⟳ Partial':'✗ Unpaid';
+    const rows=S.members.map((mem,mi)=>{
+      const tot=totalFor(mem,y,m);const p=getPay(y,m,mem);
+      let payCell='';
+      if(isAdmin()){
+        payCell=`<div class="pay-cell">
+          ${p.paid?`<div class="amt-inp-wrap"><span>Paid:</span><input class="ainp" type="number" value="${p.amtPaid||tot}" min="0" onchange="setAmtPaid(${m},'${mem}',this.value)"></div>`:''}
+          <span class="ptag ${p.paid?'yes':'no'} clickable" onclick="togglePay(${m},'${mem}')">${p.paid?'✓ Paid':'✗ Unpaid'}</span>
+        </div>`;
+      } else {
+        payCell=`<div class="pay-cell"><span class="ptag ${p.paid?'yes':'no'}">${p.paid?'✓ Paid':'✗ Unpaid'}</span></div>`;
+      }
+      return `<tr>
+        <td><div style="display:flex;align-items:center"><div class="av-sm" style="background:${col(mi)}22;color:${col(mi)}">${ini(mem)}</div><span style="font-size:12px;font-weight:600">${mem}</span></div></td>
+        <td style="text-align:right"><div style="display:flex;align-items:center;justify-content:flex-end;gap:4px">
+          <span style="font-size:11px;font-weight:700;color:var(--accent)">${bn(tot)}</span>
+          ${isAdmin()?`<span class="edit-tag" onclick="openEdit(${m},'${mem}',${mi})">✎ Edit</span>`:''}
+        </div></td>
+        <td>${payCell}</td>
+      </tr>`;
+    }).join('');
+    const card=document.createElement('div');
+    card.className=`mcard ${sc}`;card.id=`mc-${m}`;
+    card.innerHTML=`
+      <div class="mhead" onclick="toggleCard(${m})">
+        <span class="mname">${MONTHS[m]}</span>
+        <div class="mhr"><span class="mtot">${bn(mT)}</span><span class="badge ${bc}">${bt}</span><span class="chev">▼</span></div>
+      </div>
+      <div class="mbody">
+        <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>
+        <div class="pct-lbl">${pct}% paid · Collected ${bn(paidAmt)} / Total ${bn(mT)}</div>
+        <table class="mtable">
+          <thead><tr><th>Member</th><th class="r">Amount</th><th class="r">Payment</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    if(openSet.has(m))card.classList.add('open');
+    g.appendChild(card);
+  }
+}
+function renderStats(){
+  const y=S.year,tot=yearTotal(y),paid=totalPaidYear(y);
+  document.getElementById('sTot').textContent=bn(tot);
+  document.getElementById('sPaid').textContent=bn(paid);
+  document.getElementById('sDue').textContent=bn(tot-paid);
+  document.getElementById('grandTot').textContent=bn(tot);
+}
+
+function toggleCard(m){const c=document.getElementById(`mc-${m}`);if(!c)return;if(openSet.has(m)){openSet.delete(m);c.classList.remove('open');}else{openSet.add(m);c.classList.add('open');}debounceSave();}
+function togglePay(m,mem){if(!isAdmin())return;const y=S.year,p=getPay(y,m,mem);p.paid=!p.paid;if(p.paid&&!p.amtPaid)p.amtPaid=totalFor(mem,y,m);render();debounceSave();}
+function setAmtPaid(m,mem,val){if(!isAdmin())return;getPay(S.year,m,mem).amtPaid=parseFloat(val)||0;debounceSave();}
+function addMem(){if(!isAdmin())return;const inp=document.getElementById('newMemInp'),n=inp.value.trim();if(!n||S.members.includes(n))return;S.members.push(n);inp.value='';render();debounceSave();}
+function removeMem(i){if(!isAdmin())return;if(S.members.length<=1)return;S.members.splice(i,1);render();debounceSave();}
+function addExp(){if(!isAdmin())return;const n=document.getElementById('newExpN').value.trim();const a=parseFloat(document.getElementById('newExpA').value)||0;if(!n)return;S.expenses.push({name:n,amount:a});document.getElementById('newExpN').value='';document.getElementById('newExpA').value='';render();debounceSave();}
+function removeExp(i){if(!isAdmin())return;S.expenses.splice(i,1);render();debounceSave();}
+function setF(f,btn){S.filter=f;document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');render();debounceSave();}
+
+let _ed={};
+function openEdit(monthIdx,mem,memIdx){
+  if(!isAdmin())return;
+  _ed={monthIdx,mem,memIdx,y:S.year};
+  document.getElementById('modalTitle').innerHTML=`${MONTHS[monthIdx]} — <span style="color:${col(memIdx)}">${mem}</span>'s Expenses`;
+  const p=getPay(S.year,monthIdx,mem);
+  let html=`<div class="mfield"><label>Expense Amounts</label>`;
+  S.expenses.forEach((exp,ei)=>{const cur=p.customAmts?.[ei]!==undefined?p.customAmts[ei]:expAmtFor(mem,ei);html+=`<div class="mfrow"><span class="elbl"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${col(ei)}"></span>&nbsp;${exp.name}</span><input class="minp" type="number" id="me_${ei}" value="${cur}" min="0"></div>`;});
+  html+=`</div><div class="mfield"><label>Total Amount Paid</label><input class="minp" type="number" id="me_amtpaid" value="${p.amtPaid||totalFor(mem,S.year,monthIdx)}" min="0" style="width:100%"></div>`;
+  document.getElementById('modalBody').innerHTML=html;
+  document.getElementById('editModal').classList.add('show');
+}
+function closeModal(){document.getElementById('editModal').classList.remove('show');_ed={};}
+function saveModal(){
+  if(!isAdmin())return;
+  const{monthIdx,mem,y}=_ed;const p=getPay(y,monthIdx,mem);
+  if(!p.customAmts)p.customAmts={};
+  S.expenses.forEach((_,ei)=>{const inp=document.getElementById(`me_${ei}`);if(inp){const v=parseFloat(inp.value);if(!isNaN(v))p.customAmts[ei]=v;}});
+  const ap=document.getElementById('me_amtpaid');if(ap){const v=parseFloat(ap.value);if(!isNaN(v))p.amtPaid=v;}
+  closeModal();render();debounceSave();
+}
+
+document.getElementById('editModal').addEventListener('click',e=>{if(e.target===document.getElementById('editModal'))closeModal();});
+
+const savedRole=sessionStorage.getItem('bv_role');
+if(savedRole){selectedRole=savedRole;doLogin();}
+</script>
+</body>
+</html>
